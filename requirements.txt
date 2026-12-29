@@ -1,0 +1,10 @@
+# CPU-only PyTorch (no GPU needed). Install with:
+#   pip install -r requirements.txt --extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.16.0
+torchvision==0.29.2
+transformers==5.27.1
+gradio==6.34.0
+opencv-python-headless==5.1.0.95
+matplotlib==3.11.2
+numpy==2.5.5
+pillow==13.0.0
