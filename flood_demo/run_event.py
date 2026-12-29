@@ -41,16 +41,28 @@ def main() -> None:
     ap.add_argument("--output", default=str(DEFAULT_OUTPUT))
     ap.add_argument("--limit", type=int, default=0, help="process only the first N frames (for a quick test)")
     args = ap.parse_args()
+    rows = run(args.input, args.output, limit=args.limit)
+    summarize(rows)
 
-    out = Path(args.output)
+
+def run(input_dir=DEFAULT_INPUT, output_dir=DEFAULT_OUTPUT, polygon=None, seg=None, limit=0, progress=None):
+    """Run all 5 steps over a folder of images and write the results.
+
+    polygon:  dry zone to use (default: the saved zone, see pipeline.load_dry_zone)
+    seg:      an already loaded WaterSegmenter, to avoid loading the model twice
+    progress: optional callback(done, total)
+    """
+    out = Path(output_dir)
     (out / "frames").mkdir(parents=True, exist_ok=True)
+    polygon = polygon or P.load_dry_zone()
 
-    frames = P.list_image_frames(args.input)
-    if args.limit:
-        frames = frames[: args.limit]
-    print(f"{len(frames)} frames from {args.input}")
+    frames = P.list_image_frames(input_dir)
+    if limit:
+        frames = frames[:limit]
+    print(f"{len(frames)} frames from {input_dir}")
+    print("Dry zone:", polygon)
 
-    seg = P.WaterSegmenter()
+    seg = seg or P.WaterSegmenter()
     print("Water classes used:", seg.water_labels)
 
     rule = P.FloodRule()
@@ -58,11 +70,13 @@ def main() -> None:
     t0 = time.time()
     zone = None
     for i, (ts, path) in enumerate(frames):
+        if progress:
+            progress(i, len(frames))
         image = P.prepare(Image.open(path))
         local = ts.astimezone(LOCAL_TZ) if ts else None
         when = local.strftime("%a %d %b %Y  %H:%M CDT") if local else path.name
         if zone is None or zone.shape != (image.height, image.width):
-            zone = P.dry_zone_mask(image.height, image.width)
+            zone = P.dry_zone_mask(image.height, image.width, polygon)
 
         light = P.brightness(image)
         if light < P.MIN_BRIGHTNESS:
@@ -75,7 +89,7 @@ def main() -> None:
             status = "FLOOD" if rule.update(cov) else "NORMAL"
 
         frame_name = f"{i:04d}.jpg"
-        P.draw_overlay(image, water, P.DRY_ZONE, 0.0 if np.isnan(cov) else cov, status, when).save(
+        P.draw_overlay(image, water, polygon, 0.0 if np.isnan(cov) else cov, status, when).save(
             out / "frames" / frame_name, quality=88
         )
         rows.append(
@@ -101,7 +115,7 @@ def main() -> None:
 
     make_chart(rows, out / "coverage_chart.png")
     make_video(out / "frames", out / "flood_demo.mp4")
-    summarize(rows)
+    return rows
 
 
 def make_chart(rows, path: Path) -> None:

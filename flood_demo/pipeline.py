@@ -13,6 +13,7 @@ would replace it with a model fine-tuned on the client's camera.
 
 from __future__ import annotations
 
+import json
 import re
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -26,15 +27,19 @@ from PIL import Image
 # --- Settings ---------------------------------------------------------------
 
 # Pretrained semantic segmentation model, trained on ADE20K (150 classes,
-# including water). Released by Meta under the MIT licence.
+# including water). Released by Meta. The code is MIT, but the Hugging Face model
+# card lists the weights as "license: other": confirm before commercial use.
 MODEL_ID = "facebook/mask2former-swin-tiny-ade-semantic"
 
 # ADE20K class names that count as water.
 WATER_CLASS_NAMES = {"water", "sea", "river", "lake", "waterfall"}
 
-# Dry zone for the USGS Big Sioux River at Akron camera: the grass bank in the
-# foreground. Points are (x, y) as fractions of image width and height.
+# Default dry zone for the USGS Big Sioux River at Akron camera: the grass bank
+# in the foreground. Points are (x, y) as fractions of image width and height.
+# A zone drawn in the app's "Draw dry zone" tab is saved to ZONE_FILE and used
+# instead (see load_dry_zone).
 DRY_ZONE = [(0.0, 0.66), (1.0, 0.64), (1.0, 1.0), (0.0, 1.0)]
+ZONE_FILE = Path(__file__).resolve().parent.parent / "dry_zone.json"
 
 # Flood rule starting values from the brief (untested, tune on validation data).
 THRESHOLD_PERCENT = 10.0
@@ -143,6 +148,25 @@ def dry_zone_mask(height: int, width: int, polygon=DRY_ZONE) -> np.ndarray:
     mask = np.zeros((height, width), np.uint8)
     cv2.fillPoly(mask, [pts], 1)
     return mask.astype(bool)
+
+
+def load_dry_zone() -> list[tuple[float, float]]:
+    """The hand-drawn zone from ZONE_FILE, or the default DRY_ZONE if none is saved."""
+    try:
+        data = json.loads(ZONE_FILE.read_text(encoding="utf-8"))
+        polygon = [(float(x), float(y)) for x, y in data["polygon"]]
+        if len(polygon) >= 3:
+            return polygon
+    except (FileNotFoundError, KeyError, ValueError, TypeError):
+        pass
+    return list(DRY_ZONE)
+
+
+def save_dry_zone(polygon, note: str = "") -> None:
+    if len(polygon) < 3:
+        raise ValueError("A dry zone needs at least 3 points")
+    data = {"polygon": [[round(x, 4), round(y, 4)] for x, y in polygon], "note": note}
+    ZONE_FILE.write_text(json.dumps(data, indent=2), encoding="utf-8")
 
 
 def bottom_zone(top: float) -> list[tuple[float, float]]:

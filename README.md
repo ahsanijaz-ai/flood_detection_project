@@ -2,7 +2,10 @@
 
 Detects visible flooding in images from a fixed camera. This is an early prototype: it uses a
 general pretrained segmentation model that already recognises water
-(`facebook/mask2former-swin-tiny-ade-semantic`, trained on ADE20K, MIT licence). Nothing is fine-tuned yet.
+(`facebook/mask2former-swin-tiny-ade-semantic`, trained on ADE20K). Nothing is fine-tuned yet.
+
+**Licence:** the Mask2Former code is MIT, but the Hugging Face model card lists these weights as
+`license: other` with no terms given. Confirm the weights may be used commercially before any client use.
 
 ## How it works
 
@@ -57,11 +60,14 @@ python flood_demo/run_event.py       # about 4 minutes on CPU, overwrites output
 `python flood_demo/download_data.py` downloads the images again from USGS, or other dates and
 cameras with `--cam`, `--after` and `--before`.
 
-The app has three tabs:
+The app has two tabs:
 
 - **Recorded flood event**: steps through the precomputed USGS flood with a Play button and a coverage chart.
-- **Try an image**: upload a photo and see the water mask and coverage of a bottom dry zone.
-- **Try a video**: upload a clip and get FLOOD or NORMAL over time with the full rule.
+- **Draw dry zone**: click the corners of the area that should stay dry, on a sample frame or an uploaded
+  picture. **Save** writes it to `dry_zone.json`; **Check** shows the water inside it on the current picture;
+  **Re-run** processes the recorded event again with the new zone (about 4 minutes).
+
+Without a `dry_zone.json`, the default zone in `pipeline.DRY_ZONE` (the Akron grass bank) is used.
 
 ## Demo data
 
