@@ -31,14 +31,31 @@ The model (about 200 MB) downloads from Hugging Face on first run.
 
 ## Run
 
+The dataset and the precomputed results are included in the repo, so the app works right away:
+
 ```
-python flood_demo/download_data.py   # 195 USGS images of the June 2024 flood (about 55 MB)
-python flood_demo/run_event.py       # run the pipeline on them (about 4 minutes on CPU)
 python flood_demo/app.py             # demo app at http://127.0.0.1:7860
 ```
 
-`run_event.py` writes to `outputs/`: `results.csv`, marked-up `frames/`, `coverage_chart.png` and
-`flood_demo.mp4`.
+To rerun the pipeline yourself, for example after changing a setting in `pipeline.py`:
+
+```
+python flood_demo/run_event.py       # about 4 minutes on CPU, overwrites outputs/
+```
+
+## What's in the repo
+
+| Path | Contents |
+|---|---|
+| `data/usgs_IA_Big_Sioux_River_at_Akron_2024-06/` | 195 USGS camera images of the June 2024 flood (about 55 MB) |
+| `data/akron_contact_sheet.jpg` | One image per day, to see the whole event at a glance |
+| `outputs/results.csv` | One row per image: time, % water in the dry zone, NORMAL or FLOOD |
+| `outputs/frames/` | Each image with the water in blue, the dry zone in yellow and the status |
+| `outputs/coverage_chart.png` | Coverage over time, with the flood periods in red |
+| `outputs/flood_demo.mp4` | All frames as a video, a backup for the live demo |
+
+`python flood_demo/download_data.py` downloads the images again from USGS, or other dates and
+cameras with `--cam`, `--after` and `--before`.
 
 The app has three tabs:
 

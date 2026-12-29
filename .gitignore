@@ -3,13 +3,6 @@
 __pycache__/
 *.pyc
 
-# Generated results (rebuild with: python flood_demo/run_event.py)
-outputs/
-
-# Downloaded images (re-download with: python flood_demo/download_data.py)
-data/usgs_*/
-data/*.jpg
-
 # Internal documents
 *.docx
 
